@@ -107,12 +107,18 @@
 
 - (NSRange)markedRange
 {
-    return _markedRange;
+    if (_markedText != nil) {
+        return _markedRange;
+    }
+    return NSMakeRange(NSNotFound, 0);
 }
 
 - (NSRange)selectedRange
 {
-    return _selectedRange;
+    if (_markedText != nil) {
+        return _selectedRange;
+    }
+    return NSMakeRange(NSNotFound, 0);
 }
 
 - (void)setMarkedText:(id)aString selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange
@@ -151,6 +157,8 @@
 - (void)unmarkText
 {
     _markedText = nil;
+    _markedRange = NSMakeRange(NSNotFound, 0);
+    _selectedRange = NSMakeRange(NSNotFound, 0);
 
     // This key event was consumed by the IME
     [self clearPendingKey];
@@ -182,7 +190,14 @@
 - (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange
 {
     DEBUG_IME(@"attributedSubstringFromRange: (%d, %d)", (int)aRange.location, (int)aRange.length);
-    return nil;
+
+    // Return an empty attributed string rather than nil to indicate the input
+    // client is valid. Returning nil signals "cannot provide text for this range"
+    // which causes macOS input services (including Dictation) to time out or fail.
+    if (actualRange) {
+        *actualRange = NSMakeRange(NSNotFound, 0);
+    }
+    return [[NSAttributedString alloc] initWithString:@""];
 }
 
 - (NSInteger)conversationIdentifier
@@ -196,7 +211,7 @@
 - (NSUInteger)characterIndexForPoint:(NSPoint)thePoint
 {
     DEBUG_IME(@"characterIndexForPoint: (%g, %g)", thePoint.x, thePoint.y);
-    return 0;
+    return NSNotFound;
 }
 
 /* This method is the key to attribute extension.
